@@ -1,6 +1,12 @@
 import { v1 as uuid } from 'uuid';
 import patients from '../../data/patients.ts';
-import type { NewPatient, NonSensitivePatient, Patient } from '../types.ts';
+import type {
+  Entry,
+  EntryWithoutId,
+  NewPatient,
+  NonSensitivePatient,
+  Patient,
+} from '../types.ts';
 
 const getPatients = (): Patient[] => {
   return patients;
@@ -31,9 +37,28 @@ const addPatient = (entry: NewPatient): Patient => {
   return newPatient;
 };
 
+const addEntry = (
+  patientId: string,
+  entry: EntryWithoutId
+): Entry | undefined => {
+  const patient = findById(patientId);
+  if (!patient) {
+    return undefined;
+  }
+
+  const newEntry: Entry = {
+    id: uuid(),
+    ...entry,
+  };
+
+  patient.entries.push(newEntry);
+  return newEntry;
+};
+
 export default {
   getPatients,
   getNonSensitivePatients,
   findById,
   addPatient,
+  addEntry,
 };
