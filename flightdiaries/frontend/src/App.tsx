@@ -1,7 +1,11 @@
 import axios from 'axios';
 import { useEffect, useState } from 'react';
 import diaryService from './services/diaryService.ts';
-import type { NonSensitiveDiaryEntry, Visibility, Weather } from './types.ts';
+import {
+  Visibility,
+  Weather,
+  type NonSensitiveDiaryEntry,
+} from './types.ts';
 
 interface ZodIssue {
   message: string;
@@ -27,8 +31,8 @@ const isZodErrorResponse = (data: unknown): data is { error: ZodIssue[] } => {
 const App = () => {
   const [diaries, setDiaries] = useState<NonSensitiveDiaryEntry[]>([]);
   const [date, setDate] = useState('');
-  const [visibility, setVisibility] = useState('');
-  const [weather, setWeather] = useState('');
+  const [visibility, setVisibility] = useState<Visibility>(Visibility.Great);
+  const [weather, setWeather] = useState<Weather>(Weather.Sunny);
   const [comment, setComment] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -50,14 +54,12 @@ const App = () => {
     try {
       const addedDiary = await diaryService.create({
         date,
-        visibility: visibility as Visibility,
-        weather: weather as Weather,
+        visibility,
+        weather,
         comment: comment || undefined,
       });
       setDiaries(diaries.concat(addedDiary));
       setDate('');
-      setVisibility('');
-      setWeather('');
       setComment('');
       setErrorMessage(null);
     } catch (error: unknown) {
@@ -85,27 +87,45 @@ const App = () => {
         <div>
           date{' '}
           <input
+            type="date"
             value={date}
             onChange={(event) => setDate(event.target.value)}
           />
         </div>
         <div>
           visibility{' '}
-          <input
-            value={visibility}
-            onChange={(event) => setVisibility(event.target.value)}
-          />
+          {Object.values(Visibility).map((v) => (
+            <label key={v}>
+              <input
+                type="radio"
+                name="visibility"
+                value={v}
+                checked={visibility === v}
+                onChange={() => setVisibility(v)}
+              />
+              {v}
+            </label>
+          ))}
         </div>
         <div>
           weather{' '}
-          <input
-            value={weather}
-            onChange={(event) => setWeather(event.target.value)}
-          />
+          {Object.values(Weather).map((w) => (
+            <label key={w}>
+              <input
+                type="radio"
+                name="weather"
+                value={w}
+                checked={weather === w}
+                onChange={() => setWeather(w)}
+              />
+              {w}
+            </label>
+          ))}
         </div>
         <div>
           comment{' '}
           <input
+            type="text"
             value={comment}
             onChange={(event) => setComment(event.target.value)}
           />
