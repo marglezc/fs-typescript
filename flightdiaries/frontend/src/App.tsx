@@ -1,6 +1,28 @@
+import axios from 'axios';
 import { useEffect, useState } from 'react';
 import diaryService from './services/diaryService.ts';
 import type { NonSensitiveDiaryEntry, Visibility, Weather } from './types.ts';
+
+interface ZodIssue {
+  message: string;
+}
+
+const isZodErrorResponse = (data: unknown): data is { error: ZodIssue[] } => {
+  if (!data || typeof data !== 'object' || !('error' in data)) {
+    return false;
+  }
+  const { error } = data;
+  return (
+    Array.isArray(error) &&
+    error.every(
+      (issue) =>
+        typeof issue === 'object' &&
+        issue !== null &&
+        'message' in issue &&
+        typeof issue.message === 'string'
+    )
+  );
+};
 
 const App = () => {
   const [diaries, setDiaries] = useState<NonSensitiveDiaryEntry[]>([]);
@@ -8,6 +30,7 @@ const App = () => {
   const [visibility, setVisibility] = useState('');
   const [weather, setWeather] = useState('');
   const [comment, setComment] = useState('');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     diaryService.getAll().then((initialDiaries) => {
@@ -15,24 +38,49 @@ const App = () => {
     });
   }, []);
 
+  const showError = (message: string) => {
+    setErrorMessage(message);
+    setTimeout(() => {
+      setErrorMessage(null);
+    }, 5000);
+  };
+
   const diaryCreation = async (event: React.SyntheticEvent) => {
     event.preventDefault();
-    const addedDiary = await diaryService.create({
-      date,
-      visibility: visibility as Visibility,
-      weather: weather as Weather,
-      comment: comment || undefined,
-    });
-    setDiaries(diaries.concat(addedDiary));
-    setDate('');
-    setVisibility('');
-    setWeather('');
-    setComment('');
+    try {
+      const addedDiary = await diaryService.create({
+        date,
+        visibility: visibility as Visibility,
+        weather: weather as Weather,
+        comment: comment || undefined,
+      });
+      setDiaries(diaries.concat(addedDiary));
+      setDate('');
+      setVisibility('');
+      setWeather('');
+      setComment('');
+      setErrorMessage(null);
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        const data: unknown = error.response?.data;
+        if (typeof data === 'string') {
+          showError(data);
+        } else if (isZodErrorResponse(data)) {
+          const messages = data.error.map((issue) => issue.message).join('; ');
+          showError(`Error: ${messages}`);
+        } else {
+          showError(`Error: ${error.message}`);
+        }
+      } else {
+        showError('An unexpected error occurred');
+      }
+    }
   };
 
   return (
     <div>
       <h2>Add new entry</h2>
+      {errorMessage && <p style={{ color: 'red' }}>{errorMessage}</p>}
       <form onSubmit={diaryCreation}>
         <div>
           date{' '}
