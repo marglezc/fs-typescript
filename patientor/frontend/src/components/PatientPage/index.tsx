@@ -4,10 +4,14 @@ import { Box, Typography } from "@mui/material";
 import MaleIcon from "@mui/icons-material/Male";
 import FemaleIcon from "@mui/icons-material/Female";
 import TransgenderIcon from "@mui/icons-material/Transgender";
-import { Gender, Patient } from "../../types";
+import { Diagnosis, Gender, Patient } from "../../types";
 import patientService from "../../services/patients";
 
-const PatientPage = () => {
+interface Props {
+  diagnoses: Diagnosis[];
+}
+
+const PatientPage = ({ diagnoses }: Props) => {
   const { id } = useParams<{ id: string }>();
   const [patient, setPatient] = useState<Patient | null>(null);
 
@@ -35,6 +39,10 @@ const PatientPage = () => {
     }
   };
 
+  const findDiagnosisName = (code: string): string | undefined => {
+    return diagnoses.find((d) => d.code === code)?.name;
+  };
+
   return (
     <Box sx={{ mt: 2 }}>
       <Typography variant="h5" component="h2" sx={{ mb: 1 }}>
@@ -56,7 +64,9 @@ const PatientPage = () => {
           {entry.diagnosisCodes && (
             <ul>
               {entry.diagnosisCodes.map((code) => (
-                <li key={code}>{code}</li>
+                <li key={code}>
+                  {code} {findDiagnosisName(code)}
+                </li>
               ))}
             </ul>
           )}
