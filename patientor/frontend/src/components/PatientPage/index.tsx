@@ -6,6 +6,7 @@ import FemaleIcon from "@mui/icons-material/Female";
 import TransgenderIcon from "@mui/icons-material/Transgender";
 import { Diagnosis, Gender, Patient } from "../../types";
 import patientService from "../../services/patients";
+import EntryDetails from "./EntryDetails";
 
 interface Props {
   diagnoses: Diagnosis[];
@@ -39,10 +40,6 @@ const PatientPage = ({ diagnoses }: Props) => {
     }
   };
 
-  const findDiagnosisName = (code: string): string | undefined => {
-    return diagnoses.find((d) => d.code === code)?.name;
-  };
-
   return (
     <Box sx={{ mt: 2 }}>
       <Typography variant="h5" component="h2" sx={{ mb: 1 }}>
@@ -57,20 +54,7 @@ const PatientPage = ({ diagnoses }: Props) => {
         entries
       </Typography>
       {patient.entries.map((entry) => (
-        <Box key={entry.id} sx={{ mb: 2 }}>
-          <Typography variant="body1">
-            {entry.date} <em>{entry.description}</em>
-          </Typography>
-          {entry.diagnosisCodes && (
-            <ul>
-              {entry.diagnosisCodes.map((code) => (
-                <li key={code}>
-                  {code} {findDiagnosisName(code)}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Box>
+        <EntryDetails key={entry.id} entry={entry} diagnoses={diagnoses} />
       ))}
     </Box>
   );
